@@ -1,6 +1,6 @@
 ---
 name: ai-sdlc
-description: Work in a 3J Tracker project that runs in AI SDLC mode (work_mode ai_sdlc) - read the accepted intent and spec before planning or coding, draft intent, spec, plan and review documents, ask a person to accept them, and handle documents that changed or were rejected. Use whenever asked to pick up, plan, build or review an intent, or any work item in such a project.
+description: Work in a 3J Tracker project that runs in AI SDLC mode (work_mode ai_sdlc) - read the accepted intent and spec before planning or coding, draft intent, spec, plan and review documents, ask a person to accept them, handle documents that changed or were rejected, and write, run and report evals of the agent setup. Use whenever asked to pick up, plan, build or review an intent, or any work item in such a project, and whenever that project's model, instructions file, skills or hooks change.
 metadata:
   author: 3J Technologies
   version: "1.1.0"
@@ -92,6 +92,33 @@ Break an accepted plan into items under the intent (`create_ticket` with `parent
 ## 8. Record review findings
 
 After building, review the work against the accepted spec and plan and write the findings in the review document (section 4): what you checked, each finding with its severity and whether it is fixed, what you did **not** check, and the pull request with its head commit SHA. Report failures as failures. File follow-up work as items under the intent, then ask for acceptance with `type="review_doc"`.
+
+## 9. Evals: check the agent setup
+
+An **eval** checks the setup an agent works with: its instructions file, skills, hooks, provider and model. It is a test case with `kind="eval"`, separate from UAT and automated cases, and it never counts toward them. Tracker records eval runs; it does not execute them.
+
+### When to write an eval case
+
+- **An agent mistake reached an incident.** Call `manage_test_case(action="create_from_incident", work_item_id=<the Incident item>, eval_subject=<what failed>)`. It prefills the case from the incident and links the two. An incident gets one case: `created: false` means it already exists.
+- **A rule was added to the instructions file** (or to a skill or hook). Write a case that fails if the rule is ignored: `manage_test_case(action="create", kind="eval", eval_subject=...)`. Give the task in `steps` and what a pass looks like in `expected_result`, concrete enough that two people would score it the same way.
+
+Put eval cases on their own test plan (`manage_test_plan`); a plan holds eval cases only, or none. Do not put secrets or customer data in a case: copy the behaviour from the incident, not its data.
+
+### When to run them
+
+Run the eval plan after **any change of model, provider, instructions file, skills or hooks**, before relying on the new setup, and on the schedule the team set. Use the project's eval runner if it has one. Do not weaken or delete a case to make a run pass.
+
+### How to report results
+
+Record each run once, with `manage_test_execution(action="import_eval", project_id=..., plan_id=..., run_id=..., provider=..., model=..., config_ref=..., trigger=..., results=[...])`, or from CI with `tracker-cli eval import`.
+
+- `run_id` identifies this run. Resending it does not record it twice.
+- `provider` and `model` are whatever actually ran. `config_ref` is the version of the setup, normally a commit SHA. `trigger` is `config_change`, `schedule` or `manual`.
+- Each result names its case by `case_key` or exact title, with `outcome` `passed`, `failed`, `blocked` or `skipped` and, when it did not pass, what happened in `detail`.
+- Report only what ran. Never mark a case passed because you expect it to pass; a case you could not run is `blocked` or `skipped`. Check `unmatched` in the answer: those results were not recorded.
+- Then read `manage_test_execution(action="eval_summary", project_id=...)` and tell the person the pass rate, how it moved, and every failure. Cases in `always_passing` are candidates to retire; a person decides.
+
+Only imported runs appear in the summary.
 
 ## Safety
 
