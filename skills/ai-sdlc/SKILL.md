@@ -84,7 +84,7 @@ Accepting is for a person signed in to the Tracker web or mobile app. `decide_ap
 
 1. Keep the plan file in the repository, next to the code it describes, and follow that repository's rules for committing and pushing.
 2. Commit it, push it if you are allowed to (ask if you are not sure), and build a permalink to the file that contains the **full commit SHA**, never a branch name.
-3. Put one line in the Plan document: `Source: <permalink with commit sha>`. Tracker shows it as the document's source when the repository is linked to the project (GitHub permalinks).
+3. Put one line in the Plan document: `Source: <permalink with commit sha>`.
 4. When the plan file changes, update both the document and its `Source:` line. The stage then reads `changed`, so ask again.
 
 Break an accepted plan into items under the intent (`create_ticket` with `parent_id`, after searching for existing ones), and keep their status true as you work.
@@ -99,7 +99,7 @@ An **eval** checks the setup an agent works with: its instructions file, skills,
 
 ### When to write an eval case
 
-- **An agent mistake reached an incident.** Call `manage_test_case(action="create_from_incident", work_item_id=<the Incident item>, eval_subject=<what failed>)`. It prefills the case from the incident and links the two. An incident gets one case: `created: false` means it already exists.
+- **An agent mistake reached an incident.** Call `manage_test_case(action="create_from_incident", work_item_id=<the Incident item>, eval_subject=<what failed>)`. It links the two and names the incident, but copies none of its text: everyone in the project can read a test case, and not everyone can open the incident. Write `title`, `objective`, `steps` and `expected_result` yourself, about what the agent did. An incident gets one case: `created: false` means it already exists.
 - **A rule was added to the instructions file** (or to a skill or hook). Write a case that fails if the rule is ignored: `manage_test_case(action="create", kind="eval", eval_subject=...)`. Give the task in `steps` and what a pass looks like in `expected_result`, concrete enough that two people would score it the same way.
 
 Put eval cases on their own test plan (`manage_test_plan`); a plan holds eval cases only, or none. Do not put secrets or customer data in a case: copy the behaviour from the incident, not its data.
