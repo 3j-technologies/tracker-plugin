@@ -57,7 +57,7 @@ A refusal is `409 sdlc_gate_not_accepted`. It names the intent and what is missi
 
 1. **Do not retry**, and do not work around it: no other tool, agent, tag or copy of the item, and do not move the item out from under its intent.
 2. Read the intent's trail. If a document is missing or unfinished, offer to draft it (section 4). If it is ready and nobody was asked, file the accept request. If one is already waiting, do not file another.
-3. Tell the person what has to be accepted, on which intent, and where (the Approval Inbox, `/approvals`).
+3. Tell the person what has to be accepted, on which intent, by whom (not by them if you filed the request, see section 4), and where (the Approval Inbox, `/approvals`).
 4. Start the work again only after the trail shows both as `accepted`.
 
 An item may also show as Blocked, or its agent pipeline as stopped, with the same reason. That is the same gate, and the same steps apply.
@@ -68,11 +68,12 @@ An item may also show as Blocked, or its agent pipeline as stopped, with the sam
 2. To start a document, call `create_wiki_page(project_id=..., title="", sdlc_ticket_id=<intent>, sdlc_stage=<intent|spec|plan|review>)`. Leave `content` out to get the stage's headings, or pass the finished Markdown. To use a page that already exists, add `sdlc_page_id`. Leave `reporter` out for a stage document.
 3. Fill it in with `get_wiki_page` and `update_wiki_page`. Keep it short enough for a person to read before accepting: the outcome, the scope, what is left out, open questions.
 4. **Finish editing before you ask.** Then call `create_approval(ticket_id=<intent>, type=<intent|spec|plan_doc|review_doc>, context=<what they are accepting and what to look at>)`. The plan stage's type is `plan_doc`; `plan` means something else. `approver_id` is optional; without it the request goes to the intent's owner, else anyone eligible.
-5. Tell the person what is waiting and where: the Approval Inbox (`/approvals`) in Tracker. Then carry on only with work that does not depend on the answer. Read the trail again later to learn the outcome.
+   **The person you are connected as cannot accept a request you file**: it counts as their own. Ask them which teammate should accept, and pass that person's id as `approver_id`. Naming the connected person there is refused.
+5. Tell the person what is waiting, who can accept it, and where: the Approval Inbox (`/approvals`) in Tracker. Then carry on only with work that does not depend on the answer. Read the trail again later to learn the outcome.
 
 ## 5. Never decide an approval
 
-Accepting is for a person signed in to the Tracker web or mobile app. `decide_approval` returns 403 over this connection, even when the person asks you in chat; send them to `/approvals` instead. "Looks good" in chat is not acceptance: the trail's `state` is the only record.
+Accepting is for a person signed in to the Tracker web or mobile app. `decide_approval` returns 403 over this connection, even when the person asks you in chat; whoever may accept it does so in `/approvals`. "Looks good" in chat is not acceptance: the trail's `state` is the only record.
 
 ## 6. When a document is `changed` or `rejected`
 
@@ -100,7 +101,7 @@ An **eval** checks the setup an agent works with: its instructions file, skills,
 ### When to write an eval case
 
 - **An agent mistake reached an incident.** Call `manage_test_case(action="create_from_incident", work_item_id=<the Incident item>, eval_subject=<what failed>)`. It links the two and names the incident, but copies none of its text: everyone in the project can read a test case, and not everyone can open the incident. Write `title`, `objective`, `steps` and `expected_result` yourself, about what the agent did. An incident gets one case: `created: false` means it already exists.
-- **A rule was added to the instructions file** (or to a skill or hook). Write a case that fails if the rule is ignored: `manage_test_case(action="create", kind="eval", eval_subject=...)`. Give the task in `steps` and what a pass looks like in `expected_result`, concrete enough that two people would score it the same way.
+- **A rule was added to the instructions file** (or to a skill or hook). Write a case that fails if the rule is ignored: `manage_test_case(action="create", project_id=..., kind="eval", eval_subject=...)`. Give the task in `steps` and what a pass looks like in `expected_result`, concrete enough that two people would score it the same way.
 
 Put eval cases on their own test plan (`manage_test_plan`); a plan holds eval cases only, or none. Do not put secrets or customer data in a case: copy the behaviour from the incident, not its data.
 
