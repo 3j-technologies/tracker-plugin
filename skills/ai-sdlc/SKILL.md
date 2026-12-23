@@ -40,8 +40,27 @@ Resolve the project (`list_projects`, or the work item's `project_id` from `get_
 Read both documents in full with `get_wiki_page(page_id=...)`. Plan and build from them, not from the ticket title or your memory of an earlier conversation.
 
 - If the intent or spec is not `accepted`, or `unmet_gates` is not empty, tell the person which stage is missing before you plan or write code. Draft what is missing if they want that.
-- Treat gates as rules you follow. Do not count on the server to stop work that skips them, and do not tell anyone that it will.
+- Read `gates_enforced` on the trail to know which kind of gate this project has (section 3a). Either way, treat the gates as rules you follow.
 - If the work you were asked for goes beyond the accepted spec, say so. Change the spec and ask again; do not widen scope silently.
+
+## 3a. When gates are enforced, and when a gate refuses
+
+A project may enforce its gates. The trail answers it: `gates_enforced`. An older server may not send the field; then say you cannot tell.
+
+- `true`: Tracker refuses to start agent build work on an intent's items until a person has accepted its **intent** and **spec**. The plan is not part of that check. Look at both states before you hand an item to an agent (`assign_agent`, `delegate_agent_id`, a re-run).
+- `false`: nothing is refused. Tell the person about `unmet_gates` and follow them anyway.
+- The server only stops work that Tracker itself starts. It cannot stop you writing code, so hold your own planning and coding to the same gate.
+- An item with no intent is never blocked.
+- Turning the gates on or off is for an admin, in the Tracker web app. Do not try to change it, and never suggest turning it off to get past a refusal.
+
+A refusal is `409 sdlc_gate_not_accepted`. It names the intent and what is missing, with a `next_step`. Then:
+
+1. **Do not retry**, and do not work around it: no other tool, agent, tag or copy of the item, and do not move the item out from under its intent.
+2. Read the intent's trail. If a document is missing or unfinished, offer to draft it (section 4). If it is ready and nobody was asked, file the accept request. If one is already waiting, do not file another.
+3. Tell the person what has to be accepted, on which intent, and where (the Approval Inbox, `/approvals`).
+4. Start the work again only after the trail shows both as `accepted`.
+
+An item may also show as Blocked, or its agent pipeline as stopped, with the same reason. That is the same gate, and the same steps apply.
 
 ## 4. Draft a document, then ask a person to accept it
 
