@@ -3,7 +3,7 @@ name: tracker-workflows
 description: Use 3J Tracker for identity-safe issue work, project-scoped roadmap creation, ticket content standards, acceptance-criteria-derived native test coverage, forms/approvals/calendar/releases/sprints, handoff and triage tools, Tracker-ID handoffs, and exact-head merge gates. Trigger whenever a request asks to inspect, create, update, verify, hand off, schedule, approve, or gate work in Tracker.
 metadata:
   author: 3J Technologies
-  version: "1.1.0"
+  version: "1.1.1"
   requirements: Network access. Authentication uses the host's native MCP OAuth flow; no manual configuration is required.
 ---
 
