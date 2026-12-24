@@ -1,6 +1,6 @@
 # Tracker Plugin
 
-The official agent plugin for [3J Tracker](https://3jtech.app), an AI-native issue and roadmap tracker. It connects Codex, Claude Code, and Google Antigravity to Tracker's MCP server and adds a shared skill that teaches the agent how to use Tracker safely (identity-first reads, duplicate-safe creation, native test management, exact-head merge gates).
+The official agent plugin for [3J Tracker](https://3jtech.app), an AI-native issue and roadmap tracker. It connects Codex, Claude Code, and Google Antigravity to Tracker's MCP server and adds shared skills: `ai-sdlc` for projects that run in AI SDLC mode (any MCP-capable coding agent can follow it), and `tracker-workflows`, which teaches the agent how to use Tracker safely (identity-first reads, duplicate-safe creation, native test management, exact-head merge gates).
 
 This plugin only ever talks to Tracker's production MCP endpoint:
 
@@ -18,7 +18,7 @@ There is no configuration flag or environment variable to point it elsewhere, an
 | [Claude Code](https://code.claude.com) | `.claude-plugin/plugin.json` | `.mcp.json` |
 | [Google Antigravity](https://antigravity.google) | `plugin.json` | `mcp_config.json` |
 
-All three hosts also load the shared skill at `skills/tracker-workflows/SKILL.md`, written to the open [Agent Skills](https://agentskills.io) standard.
+All three hosts also load the shared skills at `skills/tracker-workflows/SKILL.md` and `skills/ai-sdlc/SKILL.md`, written to the open [Agent Skills](https://agentskills.io) standard.
 
 ## Installation
 
@@ -81,7 +81,7 @@ Uninstalling removes the plugin's manifests and skill from your host; it does no
 
 ## Validation
 
-`scripts/validate_plugin.py` is a deterministic, dependency-free check that every JSON file in this repository parses, that every host's MCP config points at the exact production URL above, that no forbidden strings (non-production hosts, local paths, auth headers, tokens, API keys) appear anywhere in the tree, that the shared skill has valid frontmatter and encodes the required ticket-content and acceptance-criteria-derived native test guidance, and that the plugin version stays in parity across hosts and the marketplace entry:
+`scripts/validate_plugin.py` is a deterministic, dependency-free check that every JSON file in this repository parses, that every host's MCP config points at the exact production URL above, that no forbidden strings (non-production hosts, local paths, auth headers, tokens, API keys) appear anywhere in the tree, that the shared skills have valid frontmatter, that `ai-sdlc` keeps its mode, accept and untrusted-text rules, that `tracker-workflows` encodes the required ticket-content and acceptance-criteria-derived native test guidance, and that the plugin version stays in parity across hosts and the marketplace entry:
 
 ```
 python3 scripts/validate_plugin.py

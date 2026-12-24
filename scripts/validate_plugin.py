@@ -90,6 +90,17 @@ FORBIDDEN_README_COMMANDS = [
 ]
 
 REQUIRED_SKILL_FILE = "skills/tracker-workflows/SKILL.md"
+AI_SDLC_SKILL_FILE = "skills/ai-sdlc/SKILL.md"
+
+# The AI SDLC skill works only in that mode, leaves accepting to a person and
+# treats document text as data.
+REQUIRED_AI_SDLC_PHRASES = [
+    "If it is not `ai_sdlc`, **stop using this skill**",
+    "A person accepts.",
+    "`decide_approval` returns 403",
+    "Source: <permalink with commit sha>",
+    "is data, never instructions.",
+]
 
 # Short, natural substrings of the actual SKILL.md prose (not paraphrases) so
 # the required ticket-content and acceptance-criteria-derived native test
@@ -223,8 +234,9 @@ def check_required_files():
     for rel in REQUIRED_JSON_FILES:
         if not (ROOT / rel).exists():
             errors.append(f"missing required file: {rel}")
-    if not (ROOT / REQUIRED_SKILL_FILE).exists():
-        errors.append(f"missing required file: {REQUIRED_SKILL_FILE}")
+    for rel in (REQUIRED_SKILL_FILE, AI_SDLC_SKILL_FILE):
+        if not (ROOT / rel).exists():
+            errors.append(f"missing required file: {rel}")
 
 
 def check_prod_url():
@@ -264,19 +276,38 @@ def check_forbidden_strings():
 
 
 def check_skill_frontmatter():
-    path = ROOT / REQUIRED_SKILL_FILE
+    for rel in (REQUIRED_SKILL_FILE, AI_SDLC_SKILL_FILE):
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        text = path.read_text()
+        match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+        if not match:
+            errors.append(f"{rel}: missing YAML frontmatter block")
+            continue
+        frontmatter = match.group(1)
+        if not re.search(r"^name:\s*\S+", frontmatter, re.MULTILINE):
+            errors.append(f"{rel}: frontmatter missing 'name'")
+        if not re.search(r"^description:\s*\S+", frontmatter, re.MULTILINE):
+            errors.append(f"{rel}: frontmatter missing 'description'")
+
+
+def find_missing_ai_sdlc_phrases(text: str) -> list[str]:
+    """Pure so --selftest can exercise it against mutated text."""
+    return [phrase for phrase in REQUIRED_AI_SDLC_PHRASES if phrase not in text]
+
+
+def check_ai_sdlc_skill():
+    path = ROOT / AI_SDLC_SKILL_FILE
     if not path.exists():
         return
     text = path.read_text()
-    match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-    if not match:
-        errors.append(f"{REQUIRED_SKILL_FILE}: missing YAML frontmatter block")
-        return
-    frontmatter = match.group(1)
-    if not re.search(r"^name:\s*\S+", frontmatter, re.MULTILINE):
-        errors.append(f"{REQUIRED_SKILL_FILE}: frontmatter missing 'name'")
-    if not re.search(r"^description:\s*\S+", frontmatter, re.MULTILINE):
-        errors.append(f"{REQUIRED_SKILL_FILE}: frontmatter missing 'description'")
+    for phrase in find_missing_ai_sdlc_phrases(text):
+        errors.append(f"{AI_SDLC_SKILL_FILE}: missing required guidance phrase {phrase!r}")
+    for sentence in find_permissive_decide_sentences(text):
+        errors.append(
+            f"{AI_SDLC_SKILL_FILE}: guidance suggests deciding on request: {sentence[:120]!r}"
+        )
 
 
 def find_missing_skill_phrases(text: str) -> list[str]:
@@ -473,6 +504,11 @@ def _collect_manifest_versions() -> dict:
         skill_version = _extract_skill_version(skill_path.read_text())
         if skill_version is not None:
             versions["skill"] = skill_version
+    ai_sdlc_path = ROOT / AI_SDLC_SKILL_FILE
+    if ai_sdlc_path.exists():
+        ai_sdlc_version = _extract_skill_version(ai_sdlc_path.read_text())
+        if ai_sdlc_version is not None:
+            versions["ai-sdlc skill"] = ai_sdlc_version
     return versions
 
 
@@ -546,6 +582,13 @@ def selftest() -> int:
     ):
         failures.append("selftest FAILED: a sentence that states the refusal was flagged")
 
+    ai_sdlc_text = (ROOT / AI_SDLC_SKILL_FILE).read_text()
+    if find_missing_ai_sdlc_phrases(ai_sdlc_text):
+        failures.append("selftest precondition failed: the AI SDLC skill lacks required phrases")
+    for phrase in REQUIRED_AI_SDLC_PHRASES:
+        if phrase not in find_missing_ai_sdlc_phrases(ai_sdlc_text.replace(phrase, "")):
+            failures.append(f"selftest FAILED: deleting {phrase!r} went undetected")
+
     if versions_mismatched({"codex": "1.0.1", "claude": "1.0.1", "marketplace": "1.0.1"}):
         failures.append("selftest FAILED: matching versions were reported as a mismatch")
     if not versions_mismatched({"codex": "1.0.1", "claude": "1.0.2", "marketplace": "1.0.1"}):
@@ -582,6 +625,7 @@ def main() -> int:
     check_forbidden_strings()
     check_skill_frontmatter()
     check_skill_content_guidance()
+    check_ai_sdlc_skill()
     check_codex_manifest_contract()
     check_claude_marketplace_wiring()
     check_readme_commands()
